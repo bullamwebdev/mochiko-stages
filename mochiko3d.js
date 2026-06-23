@@ -9,13 +9,32 @@ import * as THREE from './vendor/three.module.min.js';
   let vitality=1,eggMat=null,speckleMats=[],speckleBase=[];
   let sparks=[],visible=true,attempted=false;
   let eyes=[],blinkT=2.4;
+  let greetT=1.4,greeting=0;
 
   function accentColor(){
     const v=getComputedStyle(host).getPropertyValue('--comp-glow').trim()||'#ff8c5a';
     try{return new THREE.Color(v)}catch(e){return new THREE.Color('#ff8c5a')}
   }
   function S(r,mat){return new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat)}
-  function newBody(){const m=new THREE.MeshStandardMaterial({color:0xfff1de,roughness:.62,metalness:0,emissive:0x2a1c10,emissiveIntensity:.05});bodyMats.push(m);return m}
+  // procedural skin: cream base + soft warm mottle + scattered freckles, so the body reads as a
+  // textured creature (front AND back) instead of a flat matte sphere
+  let _skin=null;
+  function skinTex(){
+    if(_skin)return _skin;
+    const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+    x.fillStyle='#fff1de';x.fillRect(0,0,256,256);
+    for(let i=0;i<44;i++){const gx=Math.random()*256,gy=Math.random()*256,rr=20+Math.random()*46;
+      const g=x.createRadialGradient(gx,gy,0,gx,gy,rr);
+      g.addColorStop(0,'rgba(255,210,165,0.16)');g.addColorStop(1,'rgba(255,210,165,0)');
+      x.fillStyle=g;x.beginPath();x.arc(gx,gy,rr,0,6.2832);x.fill();}
+    const fc=['#f1b187','#e7a071','#ffd2a4','#f7c08f'];
+    for(let i=0;i<78;i++){x.globalAlpha=0.28+Math.random()*0.45;x.fillStyle=fc[i%fc.length];
+      const fr=0.8+Math.random()*2.4;x.beginPath();x.arc(Math.random()*256,Math.random()*256,fr,0,6.2832);x.fill();}
+    x.globalAlpha=1;
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;try{t.anisotropy=4;}catch(_){}
+    _skin=t;return t;
+  }
+  function newBody(){const m=new THREE.MeshStandardMaterial({color:0xfff1de,map:skinTex(),roughness:.6,metalness:0,emissive:0x2a1c10,emissiveIntensity:.05});bodyMats.push(m);return m}
   const matBlush=()=>new THREE.MeshStandardMaterial({color:0xff9e7d,roughness:.6,transparent:true,opacity:.85});
   const matLeaf=()=>new THREE.MeshStandardMaterial({color:0x8fd9a8,roughness:.5});
   const matWhite=()=>new THREE.MeshStandardMaterial({color:0xfffaf2,roughness:.55});
@@ -51,6 +70,18 @@ import * as THREE from './vendor/three.module.min.js';
     const fL=S(r*0.26,newBody());fL.scale.set(1,0.55,1.2);fL.position.set(-r*0.42,-r*0.92,r*0.15);g.add(fL);
     const fR=S(r*0.26,newBody());fR.scale.set(1,0.55,1.2);fR.position.set(r*0.42,-r*0.92,r*0.15);g.add(fR);
   }
+  // back detail so the rear isn't bare when she's spun around: a small curled tail + spine freckles
+  function tail(g,r){
+    const t=S(r*0.27,newBody());t.scale.set(0.8,0.78,1.15);t.position.set(0,-r*0.5,-r*0.86);g.add(t);
+    const tip=S(r*0.14,newBody());tip.position.set(0,-r*0.34,-r*1.06);g.add(tip);
+  }
+  function backMarks(g,r){
+    const mk=()=>new THREE.MeshStandardMaterial({color:0xf1b187,roughness:.6,transparent:true,opacity:.5});
+    for(const a of [[r*0.34,0.10],[r*0.04,0.13],[-r*0.26,0.09]]){
+      const d=new THREE.Mesh(new THREE.SphereGeometry(r*a[1],12,10),mk());
+      d.position.set(0,a[0],-r*0.93);d.scale.set(1.5,1.0,0.4);g.add(d);
+    }
+  }
   function spark(g,x,y,z,s){const m=new THREE.Mesh(new THREE.OctahedronGeometry(s||0.1),accentMat);m.position.set(x,y,z);g.add(m);}
 
   function disposeModel(){
@@ -85,32 +116,36 @@ import * as THREE from './vendor/three.module.min.js';
         m.add(dot);
       }
     } else if(st===1){
-      // HATCHLING — the egg cracks: reveal just a peek (one eye through a jagged crack)
-      const egg=new THREE.Mesh(new THREE.SphereGeometry(1,40,30),newBody());egg.scale.set(0.86,1.12,0.86);m.add(egg);
-      const crackMat=new THREE.MeshStandardMaterial({color:0x2c1d12,roughness:.75});
-      const seg=[[-0.30,0.50],[-0.12,0.36],[0.06,0.54],[0.24,0.38],[0.34,0.52]];
-      for(let i=0;i<seg.length-1;i++){
-        const x1=seg[i][0],y1=seg[i][1],x2=seg[i+1][0],y2=seg[i+1][1];
-        const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
-        const bar=new THREE.Mesh(new THREE.BoxGeometry(len,0.05,0.05),crackMat);
-        bar.position.set((x1+x2)/2,(y1+y2)/2,0.77);bar.rotation.z=Math.atan2(dy,dx);m.add(bar);
-      }
-      const er=0.14,eye=S(er,matEye());eye.scale.set(1,1.12,0.85);eye.userData.baseSY=1.12;eye.position.set(0.04,0.14,0.75);
-      const c1=new THREE.Mesh(new THREE.SphereGeometry(er*0.34,10,8),matSpec());c1.position.set(-er*0.2,er*0.42,er*1.05);eye.add(c1);
-      m.add(eye);eyes.push(eye);
+      // HATCHLING — she pips the shell: her head peeks out the cracked-open top (just a part of her)
+      const R=0.96,phiCut=Math.PI*0.40,sx=0.92,sy=1.16;
+      const cup=new THREE.Mesh(new THREE.SphereGeometry(R,40,28,0,Math.PI*2,phiCut,Math.PI-phiCut),newBody());
+      cup.scale.set(sx,sy,sx);m.add(cup);
+      const rimR=R*Math.sin(phiCut)*sx, rimY=R*Math.cos(phiCut)*sy;
+      // jagged broken rim around the shell mouth
+      const shellMat=new THREE.MeshStandardMaterial({color:0xfff1de,map:skinTex(),roughness:.6});
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+        const tooth=new THREE.Mesh(new THREE.ConeGeometry(R*0.13,R*0.2,6),shellMat);
+        tooth.position.set(Math.cos(a)*rimR,rimY+R*0.02,Math.sin(a)*rimR);m.add(tooth);}
+      // her head emerging — face peeks above the rim
+      const head=S(R*0.74,newBody());head.position.set(0,rimY+R*0.40,0);m.add(head);
+      addFace(m,{ex:R*0.27,ez:R*0.62,eyeR:R*0.135,eyeY:rimY+R*0.50,smileR:R*0.12,smileY:rimY+R*0.30,smileZ:R*0.66,blushX:R*0.46,blushY:rimY+R*0.40,blushZ:R*0.6});
+      sprout(m,rimY+R*0.98);
+      // the popped-off lid leaning against the side
+      const lid=new THREE.Mesh(new THREE.SphereGeometry(R*0.55,24,16,0,Math.PI*2,0,Math.PI*0.55),shellMat);
+      lid.scale.set(sx*0.85,sy*0.7,sx*0.85);lid.position.set(R*0.82,rimY-R*0.02,R*0.16);lid.rotation.set(0.4,0,-1.05);m.add(lid);
     } else if(st===2){
       // CRITTER — hatched: the FACE is unlocked (eyes + blush + smile). No limbs yet.
       const r=0.86,b=S(r,newBody());b.scale.set(1,0.96,1);m.add(b);
-      face(m,r,0.12);sprout(m,r*0.9);
+      face(m,r,0.12);sprout(m,r*0.9);backMarks(m,r);
       const shell=new THREE.Mesh(new THREE.SphereGeometry(r*1.06,28,18,0,Math.PI*2,Math.PI*0.55,Math.PI*0.45),matWhite());
       shell.position.y=-r*0.2;m.add(shell);
     } else if(st===3){
       // COMPANION — limbs unlocked: arms + feet
       const r=0.92,b=S(r,newBody());m.add(b);
-      face(m,r,0.1);arms(m,r);feet(m,r);sprout(m,r*0.94);
+      face(m,r,0.1);arms(m,r);feet(m,r);sprout(m,r*0.94);tail(m,r);backMarks(m,r);
     } else {
       const r=1.0,b=S(r,newBody());m.add(b);
-      face(m,r,0.1);arms(m,r);feet(m,r);
+      face(m,r,0.1);arms(m,r);feet(m,r);tail(m,r);
       const eL=S(r*0.32,newBody());eL.position.set(-r*0.5,r*0.92,0);m.add(eL);
       const eR=S(r*0.32,newBody());eR.position.set(r*0.5,r*0.92,0);m.add(eR);
       const crown=new THREE.Mesh(new THREE.TorusGeometry(r*0.42,r*0.07,10,24),accentMat);crown.position.set(0,r*1.15,0);crown.rotation.x=Math.PI/2;m.add(crown);
@@ -210,11 +245,18 @@ import * as THREE from './vendor/three.module.min.js';
   function animate(){
     if(!mounted||!visible||document.hidden){raf=null;return;} // battery: self-pause off-screen / tab hidden
     raf=requestAnimationFrame(animate);
-    if(!dragging){yaw+=velY;pitch+=velX;velY*=0.93;velX*=0.93;idle+=1/60;if(!reduce&&idle>1.1)yaw+=0.004;}
+    if(!dragging){yaw+=velY;pitch+=velX;velY*=0.93;velX*=0.93;idle+=1/60;}
     pitch=Math.max(-0.55,Math.min(0.55,pitch));
+    // idle "hello": a friendly wave-tilt + little hop on a timer (replaces the old auto-spin)
+    let gz=0,ghop=0;
+    if(!reduce){
+      if(!dragging){greetT-=1/60;if(greetT<=0&&greeting<=0){greeting=1.3;greetT=3.4+Math.random()*2.8;}}
+      if(greeting>0){greeting-=1/60;const p=1-Math.max(0,greeting)/1.3,env=Math.sin(p*Math.PI);
+        gz=Math.sin(p*Math.PI*4)*0.22*env;ghop=Math.abs(Math.sin(p*Math.PI*2))*0.11*env;}
+    }
     if(group){
-      group.rotation.y=yaw;group.rotation.x=pitch;
-      group.position.y=reduce?0:Math.sin(performance.now()/700)*0.06;
+      group.rotation.y=yaw;group.rotation.x=pitch;group.rotation.z=gz;
+      group.position.y=(reduce?0:Math.sin(performance.now()/700)*0.06)+ghop;
       if(built===0&&model)model.rotation.z=reduce?0:Math.sin(performance.now()/560)*0.06*(0.12+0.88*steep(vitality));
       let k=1;if(reactT>0){reactT-=1/60;k=1+Math.sin((1-Math.max(0,reactT)/0.5)*Math.PI)*0.16;}
       group.scale.setScalar(baseScale*k);
