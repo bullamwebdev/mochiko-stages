@@ -93,7 +93,7 @@ import * as THREE from './vendor/three.module.min.js';
     bodyMats=[];eyes=[];
     const ac=accentColor();
     accentMat=new THREE.MeshStandardMaterial({color:ac,roughness:.3,emissive:ac,emissiveIntensity:.45,metalness:.2});
-    shellMat=new THREE.MeshStandardMaterial({color:0xfffaf2,roughness:.55}); // ONE consistent eggshell colour for every broken-shell piece (hatchling + critter)
+    shellMat=new THREE.MeshStandardMaterial({color:0xffbf3d,roughness:.5,metalness:.04,emissive:0xffbf3d,emissiveIntensity:.12}); // GOLD eggshell — consistent with the stage-0 egg, for every broken-shell piece (hatchling + critter)
     if(accentLight)accentLight.color.set(ac);
     disposeModel();
     const m=model=new THREE.Group();
