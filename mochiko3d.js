@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.min.js';
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   let renderer,scene,camera,group,model,raf,mounted=false,built=-1;
   let yaw=0.5,pitch=0.05,velY=0,velX=0,dragging=false,lastX=0,lastY=0,downT=0,moved=0,idle=0,reactT=0,baseScale=1,sick=false;
-  let pendingStage=0,pendingSick=false,bodyMats=[],accentMat,accentLight;
+  let pendingStage=0,pendingSick=false,bodyMats=[],accentMat,accentLight,shellMat;
   let vitality=1,eggMat=null,speckleMats=[],speckleBase=[];
   let sparks=[],visible=true,attempted=false;
   let eyes=[],blinkT=2.4;
@@ -93,6 +93,7 @@ import * as THREE from './vendor/three.module.min.js';
     bodyMats=[];eyes=[];
     const ac=accentColor();
     accentMat=new THREE.MeshStandardMaterial({color:ac,roughness:.3,emissive:ac,emissiveIntensity:.45,metalness:.2});
+    shellMat=new THREE.MeshStandardMaterial({color:0xfffaf2,roughness:.55}); // ONE consistent eggshell colour for every broken-shell piece (hatchling + critter)
     if(accentLight)accentLight.color.set(ac);
     disposeModel();
     const m=model=new THREE.Group();
@@ -118,11 +119,10 @@ import * as THREE from './vendor/three.module.min.js';
     } else if(st===1){
       // HATCHLING — she pips the shell: her head peeks out the cracked-open top (just a part of her)
       const R=0.96,phiCut=Math.PI*0.40,sx=0.92,sy=1.16;
-      const cup=new THREE.Mesh(new THREE.SphereGeometry(R,40,28,0,Math.PI*2,phiCut,Math.PI-phiCut),newBody());
+      const cup=new THREE.Mesh(new THREE.SphereGeometry(R,40,28,0,Math.PI*2,phiCut,Math.PI-phiCut),shellMat);
       cup.scale.set(sx,sy,sx);m.add(cup);
       const rimR=R*Math.sin(phiCut)*sx, rimY=R*Math.cos(phiCut)*sy;
-      // jagged broken rim around the shell mouth
-      const shellMat=new THREE.MeshStandardMaterial({color:0xfff1de,map:skinTex(),roughness:.6});
+      // jagged broken rim around the shell mouth (shared eggshell colour)
       for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
         const tooth=new THREE.Mesh(new THREE.ConeGeometry(R*0.13,R*0.2,6),shellMat);
         tooth.position.set(Math.cos(a)*rimR,rimY+R*0.02,Math.sin(a)*rimR);m.add(tooth);}
@@ -137,7 +137,7 @@ import * as THREE from './vendor/three.module.min.js';
       // CRITTER — hatched: the FACE is unlocked (eyes + blush + smile). No limbs yet.
       const r=0.86,b=S(r,newBody());b.scale.set(1,0.96,1);m.add(b);
       face(m,r,0.12);sprout(m,r*0.9);backMarks(m,r);
-      const shell=new THREE.Mesh(new THREE.SphereGeometry(r*1.06,28,18,0,Math.PI*2,Math.PI*0.55,Math.PI*0.45),matWhite());
+      const shell=new THREE.Mesh(new THREE.SphereGeometry(r*1.06,28,18,0,Math.PI*2,Math.PI*0.55,Math.PI*0.45),shellMat);
       shell.position.y=-r*0.2;m.add(shell);
     } else if(st===3){
       // COMPANION — limbs unlocked: arms + feet
