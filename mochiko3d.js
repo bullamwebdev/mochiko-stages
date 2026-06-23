@@ -10,6 +10,7 @@ import * as THREE from './vendor/three.module.min.js';
   let sparks=[],visible=true,attempted=false;
   let eyes=[],blinkT=2.4;
   let greetT=1.4,greeting=0;
+  let mouths=[],eatT=0;const EAT_DUR=1.1;
 
   function accentColor(){
     const v=getComputedStyle(host).getPropertyValue('--comp-glow').trim()||'#ff8c5a';
@@ -35,12 +36,28 @@ import * as THREE from './vendor/three.module.min.js';
     _skin=t;return t;
   }
   function newBody(){const m=new THREE.MeshStandardMaterial({color:0xfff1de,map:skinTex(),roughness:.6,metalness:0,emissive:0x2a1c10,emissiveIntensity:.05});bodyMats.push(m);return m}
+  // eggshell speckle map: white base (so the gold colour shows through) + scattered warm spots,
+  // so the cracked shell carries the SAME speckled detail as the stage-0 egg
+  let _shellTex=null;
+  function shellTex(){
+    if(_shellTex)return _shellTex;
+    const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+    x.fillStyle='#ffffff';x.fillRect(0,0,256,256);
+    const spots=['#b9824a','#d29a5a','#e6916a','#a86a38','#caa05c'];
+    for(let i=0;i<24;i++){x.globalAlpha=0.4+Math.random()*0.4;x.fillStyle=spots[i%spots.length];
+      const r=3+Math.random()*9;x.beginPath();x.arc(Math.random()*256,Math.random()*256,r,0,6.2832);x.fill();}
+    x.globalAlpha=1;
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;try{t.anisotropy=4;}catch(_){}
+    _shellTex=t;return t;
+  }
   const matBlush=()=>new THREE.MeshStandardMaterial({color:0xff9e7d,roughness:.6,transparent:true,opacity:.85});
   const matLeaf=()=>new THREE.MeshStandardMaterial({color:0x8fd9a8,roughness:.5});
   const matWhite=()=>new THREE.MeshStandardMaterial({color:0xfffaf2,roughness:.55});
 
   const matEye=()=>new THREE.MeshStandardMaterial({color:0x241712,roughness:.1,metalness:.15});
   const matMouth=()=>new THREE.MeshStandardMaterial({color:0x6b4536,roughness:.5});
+  const matMouthDark=()=>new THREE.MeshStandardMaterial({color:0x5a2a26,roughness:.6});
+  const matTongue=()=>new THREE.MeshStandardMaterial({color:0xff8a7a,roughness:.5});
   const matSpec=()=>new THREE.MeshBasicMaterial({color:0xfffaf2});
   // cute face: big glossy eyes + double catchlights + coral blush + a content smile (the personality)
   function addFace(g,o){
@@ -54,6 +71,13 @@ import * as THREE from './vendor/three.module.min.js';
     }
     const sm=new THREE.Mesh(new THREE.TorusGeometry(o.smileR,o.smileR*0.17,8,20,Math.PI),matMouth());
     sm.rotation.z=Math.PI;sm.position.set(0,o.smileY,(o.smileZ||ez));g.add(sm);
+    // openable mouth so she can eat: a dark cavity + tongue, hidden behind the smile until she chews
+    const my=o.smileY-o.smileR*0.18,mz=(o.smileZ||ez)+0.01;
+    const mo=new THREE.Mesh(new THREE.SphereGeometry(o.smileR*0.95,16,12),matMouthDark());
+    mo.scale.set(1.0,0.05,0.6);mo.position.set(0,my,mz);g.add(mo);
+    const tg=new THREE.Mesh(new THREE.SphereGeometry(o.smileR*0.5,12,10),matTongue());
+    tg.scale.set(1,0.5,0.7);tg.position.set(0,my-o.smileR*0.1,mz+0.01);tg.visible=false;g.add(tg);
+    mouths.push({smile:sm,mouth:mo,tongue:tg});
   }
   function face(g,r,eyeY){
     addFace(g,{ex:r*0.36,ez:r*0.84,eyeR:r*0.16,eyeY:eyeY,smileR:r*0.17,smileY:eyeY-r*0.34,smileZ:r*0.86,blushX:r*0.6,blushY:eyeY-r*0.32});
@@ -90,10 +114,10 @@ import * as THREE from './vendor/three.module.min.js';
     group.remove(model);model=null;
   }
   function build(st){
-    bodyMats=[];eyes=[];
+    bodyMats=[];eyes=[];mouths=[];
     const ac=accentColor();
     accentMat=new THREE.MeshStandardMaterial({color:ac,roughness:.3,emissive:ac,emissiveIntensity:.45,metalness:.2});
-    shellMat=new THREE.MeshStandardMaterial({color:0xffbf3d,roughness:.5,metalness:.04,emissive:0xffbf3d,emissiveIntensity:.12}); // GOLD eggshell — consistent with the stage-0 egg, for every broken-shell piece (hatchling + critter)
+    shellMat=new THREE.MeshStandardMaterial({color:0xffbf3d,map:shellTex(),roughness:.5,metalness:.04,emissive:0xffbf3d,emissiveIntensity:.06}); // GOLD speckled eggshell — colour AND speckle detail consistent with the stage-0 egg, for every broken-shell piece (hatchling + critter)
     if(accentLight)accentLight.color.set(ac);
     disposeModel();
     const m=model=new THREE.Group();
@@ -250,9 +274,18 @@ import * as THREE from './vendor/three.module.min.js';
     // idle "hello": a friendly wave-tilt + little hop on a timer (replaces the old auto-spin)
     let gz=0,ghop=0;
     if(!reduce){
-      if(!dragging){greetT-=1/60;if(greetT<=0&&greeting<=0){greeting=1.3;greetT=3.4+Math.random()*2.8;}}
+      if(!dragging){greetT-=1/60;if(greetT<=0&&greeting<=0&&eatT<=0){
+        if(Math.random()<0.55)greeting=1.3;else eatT=EAT_DUR; // alternate idle: wave hello / have a nibble
+        greetT=3.4+Math.random()*2.8;}}
       if(greeting>0){greeting-=1/60;const p=1-Math.max(0,greeting)/1.3,env=Math.sin(p*Math.PI);
         gz=Math.sin(p*Math.PI*4)*0.22*env;ghop=Math.abs(Math.sin(p*Math.PI*2))*0.11*env;}
+    }
+    // eating: chew the mouth open/closed and flash the tongue (feed feedback + idle nibbles)
+    if(mouths.length){
+      let open=0;
+      if(eatT>0){eatT-=1/60;const p=1-Math.max(0,eatT)/EAT_DUR,env=Math.sin(Math.max(0,Math.min(1,p))*Math.PI);
+        open=(0.5+0.5*Math.sin(p*Math.PI*6))*env;}
+      for(const mt of mouths){mt.mouth.scale.y=0.05+open*0.95;mt.tongue.visible=open>0.3;mt.smile.visible=open<0.2;}
     }
     if(group){
       group.rotation.y=yaw;group.rotation.x=pitch;group.rotation.z=gz;
@@ -285,7 +318,7 @@ import * as THREE from './vendor/three.module.min.js';
   }
   window.mochiko3d={
     setStage(st,s,hp){pendingStage=Math.max(0,Math.min(4,st|0));pendingSick=!!s;sick=pendingSick;if(typeof hp==='number')vitality=Math.max(0,Math.min(1,hp/100));if(mounted){if(built!==pendingStage)build(pendingStage);else applySick();setRunning();}},
-    react(){idle=0;reactT=0.5;celebrate(0.4);},
+    react(){idle=0;reactT=0.5;eatT=EAT_DUR;celebrate(0.4);},
     celebrate(n){celebrate(n);}
   };
   const io=new IntersectionObserver((es)=>{es.forEach(e=>{
