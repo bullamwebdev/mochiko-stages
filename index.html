@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochiko — Evolution Stages · BingeBudget</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14100c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8C%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Epilogue:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ground:#14100c;--ground-2:#1c1711;--sand:#f3e9da;--sand-2:#d8c9b4;--sand-3:#9c8e79;--hair:rgba(234,221,207,.12);--tangerine:#ff8c5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--sand);font-family:'Epilogue',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:clamp(2rem,5vw,4rem) clamp(1.2rem,4vw,2.5rem)}
+  .eyebrow{font-size:.7rem;text-transform:uppercase;letter-spacing:.2em;color:var(--tangerine);font-weight:600;display:inline-flex;align-items:center;gap:.6rem;margin-bottom:1rem}
+  .eyebrow span{display:inline-block;width:22px;height:1px;background:var(--tangerine)}
+  h1{font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(1.9rem,5vw,3rem);line-height:1.04;letter-spacing:-.03em;margin:.2rem 0 .8rem}
+  h1 em{font-style:normal;color:var(--tangerine)}
+  .lead{color:var(--sand-2);max-width:560px;line-height:1.6;font-size:1rem;margin:0 0 .4rem}
+  .hint{color:var(--sand-3);font-size:.82rem;margin-top:1rem}
+  .back{display:inline-block;margin-top:1.2rem;color:var(--sand);text-decoration:none;font-size:.85rem;border:1px solid var(--hair);padding:.55rem 1rem;border-radius:10px;transition:.2s}
+  .back:hover{border-color:var(--tangerine);color:var(--tangerine)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:clamp(.8rem,1.8vw,1.3rem);margin-top:clamp(2rem,5vw,3.2rem)}
+  .card{background:linear-gradient(180deg,var(--ground-2),#171108);border:1px solid var(--hair);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:.25s;position:relative}
+  .card:hover{transform:translateY(-4px);border-color:rgba(255,140,90,.4);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .num{position:absolute;top:.7rem;left:.85rem;font-family:'Unbounded',sans-serif;font-size:.72rem;font-weight:700;color:var(--sand-3);z-index:2}
+  .stageframe{width:100%;aspect-ratio:1/1;border:0;display:block;background:radial-gradient(ellipse 70% 70% at 50% 42%,rgba(255,140,90,.10),transparent 70%)}
+  .body{padding:1rem 1.1rem 1.2rem;border-top:1px solid var(--hair)}
+  .name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:1.05rem;display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+  .xp{font-family:'Epilogue';font-size:.7rem;font-weight:600;color:var(--ground);background:var(--tangerine);padding:.15rem .5rem;border-radius:999px;white-space:nowrap}
+  .unlock{color:var(--tangerine);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:.55rem 0 .3rem}
+  .desc{color:var(--sand-2);font-size:.86rem;line-height:1.5}
+  footer{color:var(--sand-3);font-size:.78rem;margin-top:3rem;border-top:1px solid var(--hair);padding-top:1.4rem}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow"><span></span>The companion</div>
+    <h1>Mochiko's <em>evolution stages</em></h1>
+    <p class="lead">She starts as an egg and unlocks a new part of herself at every stage — you grow her by staying under budget. Drag any of them to spin her around.</p>
+    <a class="back" href="https://bingebudget.vercel.app">← Back to BingeBudget</a>
+
+    <div class="grid" id="grid"></div>
+
+    <footer>Each stage is the real, live 3D companion — the same one in the app. Reaching <strong>Evolved</strong> takes 700 XP of disciplined weeks. 🐣→👑</footer>
+  </div>
+
+  <script>
+    const STAGES=[
+      {name:'Egg',        xp:'0 XP',    unlock:'The beginning',     desc:'A plain, speckled egg. Its colour drifts from warm gold to washed-out grey depending on how well you care for her.'},
+      {name:'Hatchling',  xp:'50 XP',   unlock:'First crack',       desc:'The shell splits — just a peek. One curious eye appears through the crack.'},
+      {name:'Critter',    xp:'150 XP',  unlock:'Her face',          desc:'Hatched at last. Big glossy eyes, rosy cheeks and a little smile — sitting in her broken shell.'},
+      {name:'Companion',  xp:'350 XP',  unlock:'Limbs',             desc:'She grows little arms and feet, and starts to stand on her own.'},
+      {name:'Evolved',    xp:'700 XP',  unlock:'Fully grown',       desc:'The complete Mochiko — limbs, ears, a glowing crown and wings. The reward for staying disciplined.'}
+    ];
+    document.getElementById('grid').innerHTML=STAGES.map((s,i)=>`
+      <div class="card">
+        <div class="num">0${i}</div>
+        <iframe class="stageframe" src="stage-view.html?s=${i}" loading="lazy" title="Mochiko — ${s.name}"></iframe>
+        <div class="body">
+          <div class="name">${s.name}<span class="xp">${s.xp}</span></div>
+          <div class="unlock">Unlocks · ${s.unlock}</div>
+          <div class="desc">${s.desc}</div>
+        </div>
+      </div>`).join('');
+  </script>
+</body>
+</html>

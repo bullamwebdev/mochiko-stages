@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochiko stage</title>
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  #compStage3d{position:relative;width:100%;height:100%;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+  #compStage3d:active{cursor:grabbing}
+  #compStage3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+</style>
+</head>
+<body>
+  <div id="compStage3d" role="img" aria-label="Mochiko stage preview"></div>
+  <script type="module">
+    import './mochiko3d.js';
+    const GLOW=['#eaddcf','#8fd9a8','#ff8c5a','#ff6b35','#ffc24b'];
+    const s=Math.max(0,Math.min(4,parseInt(new URLSearchParams(location.search).get('s')||'0',10)));
+    document.getElementById('compStage3d').style.setProperty('--comp-glow',GLOW[s]);
+    (function apply(){ if(window.mochiko3d){ window.mochiko3d.setStage(s,false,100); } else { setTimeout(apply,80); } })();
+  </script>
+</body>
+</html>
